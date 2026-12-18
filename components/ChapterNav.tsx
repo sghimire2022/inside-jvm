@@ -22,7 +22,12 @@ export default function ChapterNav({ n }: { n: number }) {
           <span className="muted">Chapter {next.n}, {next.title}, is coming soon</span>
           <strong>Meanwhile, break a heap →</strong>
         </a>
-      ) : <span />}
+      ) : (
+        <a className="card chapter-link next" href="/sandbox/">
+          <span className="muted">That&apos;s the whole course</span>
+          <strong>Now go break a heap →</strong>
+        </a>
+      )}
     </nav>
   );
 }

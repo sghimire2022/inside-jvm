@@ -5,11 +5,11 @@ An interactive course and sandbox for the Java Virtual Machine, in the spirit of
 [Designed to Scale](https://designed-to-scale.vercel.app/): warm cream, isometric
 scenes, and every idea shown in motion.
 
-## What's here (Milestones 1 to 3)
+## What's here (Milestones 1 to 4)
 
 | Page | What it does |
 | --- | --- |
-| `/` | Landing page, chapter map (13 chapters planned, 1 to 10 live) |
+| `/` | Landing page, chapter map (all 13 chapters live) |
 | `/learn/class-files/` | **Chapter 1.** A real `Point.class`, byte by byte: hex dump, section layers and a decoder that follows constant pool references |
 | `/learn/class-loading/` | **Chapter 2.** Parent delegation across five scenarios (including `Plugin cannot be cast to Plugin`), then load → verify → prepare → resolve → initialise with `Config`'s static fields and its real `<clinit>` |
 | `/learn/runtime-data-areas/` | **Chapter 3.** Heap, metaspace, code cache, stacks and PC registers, as `java Point` runs; toggle a second thread |
@@ -20,6 +20,9 @@ scenes, and every idea shown in motion.
 | `/learn/gc-basics/` | **Chapter 8.** Roots, tri-colour marking, sweep (and the fragmentation it leaves) and compaction on a small object graph |
 | `/learn/generational-gc/` | **Chapter 9.** Two minor GCs step by step: Eden, survivor spaces, ages, the card table, promotion and premature promotion |
 | `/learn/modern-collectors/` | **Chapter 10.** G1's regions, concurrent marking and mixed GCs; ZGC's concurrent relocation with load barriers; a collector comparison and real JDK 21 GC logs |
+| `/learn/jit/` | **Chapter 11.** Tiered compilation replayed from a real `-XX:+PrintCompilation` log, inlining from bytecode to unrolled loop, escape analysis on/off with measured allocation, and a deoptimisation when a new class shows up |
+| `/learn/threads/` | **Chapter 12.** A lost update in `count++`, a stop flag that never stops until it is `volatile`, happens-before rules, and virtual threads mounting, unmounting and pinning, with measured runs |
+| `/learn/whole-picture/` | **Chapter 13.** The 34 ms of `java Hello`, moment by moment from real startup logs, mapped onto every chapter |
 | `/sandbox/` | **Heap sandbox.** A live generational heap (Eden, S0/S1, old gen) with Serial, Parallel, G1 and ZGC, six scenarios, knobs, pause and occupancy charts, a GC log and four hypothesis checks |
 
 ## How the step-through stays honest
@@ -48,6 +51,11 @@ To add an example: drop a `.java` file in `examples/java/`, add its title to
 `META`/`ORDER` in `scripts/build-examples.mjs`, then run `npm run examples && npm test`.
 The interpreter supports int arithmetic, locals, branches, `goto`, `iinc`,
 `invokestatic` within the class, and `System.out.println(int)`.
+
+Chapters 11–13 quote real JDK 21 output. The programs that produced it are in
+`examples/m4/` (`Hot`, `Shapes`, `Escape`, `Work`, `Race`, `Stop`, `StopV`, `Many`, `VMem`,
+`Pin`, `Hello`); each page lists the commands to reproduce it. Timings are from a
+4-core Linux container and will differ on your machine.
 
 ## The heap model
 
@@ -90,6 +98,7 @@ lib/heap/engine.ts      generational heap simulation
 lib/chapters.ts         the 13-chapter plan
 examples/java/          source for the chapter 4 step-through examples
 examples/chapters/      source for chapters 1-3 and 5-7
+examples/m4/            programs behind the real JDK output quoted in chapters 11-13
 scripts/                data builders and tests
 ```
 
@@ -98,4 +107,4 @@ scripts/                data builders and tests
 - **M1 (done):** chapter 4 + minimal sandbox
 - **M2 (done):** chapters 1–3 and 5–7 (class files, loading, memory areas, method calls, objects, allocation)
 - **M3 (done):** chapters 8–10 + G1/ZGC in the sandbox, more scenarios, more hypothesis checks
-- **M4:** chapters 11–13 (JIT, threads, the whole picture)
+- **M4 (done):** chapters 11–13 (JIT, threads and virtual threads, the whole picture)

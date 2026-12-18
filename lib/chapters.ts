@@ -17,7 +17,7 @@ export const CHAPTERS: Chapter[] = [
   { n: 8, slug: "gc-basics", title: "Garbage collection basics", summary: "Roots, reachability, mark, sweep and compact.", available: true },
   { n: 9, slug: "generational-gc", title: "Generational GC", summary: "Eden, survivors, promotion: the bet that most objects die young.", available: true },
   { n: 10, slug: "modern-collectors", title: "G1 & ZGC", summary: "Regions, concurrent marking, and pauses under a millisecond.", available: true },
-  { n: 11, slug: "jit", title: "The JIT compiler", summary: "Interpreter → C1 → C2, inlining, escape analysis, deoptimisation.", available: false },
-  { n: 12, slug: "threads", title: "Threads & virtual threads", summary: "The memory model, volatile, and carriers for a million threads.", available: false },
-  { n: 13, slug: "whole-picture", title: "The whole picture", summary: "Everything that happens when you type java Hello.", available: false },
+  { n: 11, slug: "jit", title: "The JIT compiler", summary: "Interpreter → C1 → C2, inlining, escape analysis, deoptimisation.", available: true },
+  { n: 12, slug: "threads", title: "Threads & virtual threads", summary: "The memory model, volatile, and carriers for a million threads.", available: true },
+  { n: 13, slug: "whole-picture", title: "The whole picture", summary: "Everything that happens when you type java Hello.", available: true },
 ];
