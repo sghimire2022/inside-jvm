@@ -15,7 +15,8 @@ for (const p of ["404", "404.html"]) rmSync(join(dst, p), { recursive: true, for
 
 const ROUTES = [
   "learn/class-files/", "learn/class-loading/", "learn/runtime-data-areas/", "learn/stack-machine/",
-  "learn/method-calls/", "learn/objects/", "learn/allocation/", "sandbox/", "",
+  "learn/method-calls/", "learn/objects/", "learn/allocation/", "learn/gc-basics/", "learn/generational-gc/",
+  "learn/modern-collectors/", "sandbox/", "",
 ];
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
