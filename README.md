@@ -5,12 +5,18 @@ An interactive course and sandbox for the Java Virtual Machine, in the spirit of
 [Designed to Scale](https://designed-to-scale.vercel.app/): warm cream, isometric
 scenes, and every idea shown in motion.
 
-## What's here (Milestone 1)
+## What's here (Milestones 1 and 2)
 
 | Page | What it does |
 | --- | --- |
-| `/` | Landing page, chapter map (13 chapters planned) |
+| `/` | Landing page, chapter map (13 chapters planned, 1 to 7 live) |
+| `/learn/class-files/` | **Chapter 1.** A real `Point.class`, byte by byte: hex dump, section layers and a decoder that follows constant pool references |
+| `/learn/class-loading/` | **Chapter 2.** Parent delegation across five scenarios (including `Plugin cannot be cast to Plugin`), then load → verify → prepare → resolve → initialise with `Config`'s static fields and its real `<clinit>` |
+| `/learn/runtime-data-areas/` | **Chapter 3.** Heap, metaspace, code cache, stacks and PC registers, as `java Point` runs; toggle a second thread |
 | `/learn/stack-machine/` | **Chapter 4.** Step through real bytecode: source, `javap -c` listing, an isometric view of frames, locals and the operand stack, and a plain-language narration of every instruction |
+| `/learn/method-calls/` | **Chapter 5.** All five invoke instructions on real bytecode, with vtables, itables and an invokedynamic bootstrap |
+| `/learn/objects/` | **Chapter 6.** An object layout calculator (presets, editable fields, compressed pointer flags) and a mark word you can hash, age and lock |
+| `/learn/allocation/` | **Chapter 7.** `new Point(3, 4)` as a pointer bump, then a live multi-thread eden simulation with TLABs on and off |
 | `/sandbox/` | **Heap sandbox.** A live generational heap (Eden, S0/S1, old gen) with Serial and Parallel collectors, knobs, scenarios, pause and occupancy charts, a GC log and hypothesis checks |
 
 ## How the step-through stays honest
@@ -23,6 +29,17 @@ scenes, and every idea shown in motion.
    a snapshot after every instruction.
 4. `npm test` runs every example through the interpreter **and** through `java`,
    and fails if the console output differs.
+
+Chapters 1–3 and 5–7 use `examples/chapters/*.java`, compiled by
+`scripts/build-chapter-data.mjs` into `lib/jvm/chapter-data.json` (the raw bytes of
+`Point.class` plus `javap -c` listings). `npm test` also checks:
+
+- the class file parser (`lib/jvm/classfile.ts`) against `javap -v`: constant count,
+  version, methods, fields, bytecode lengths, and that every byte is accounted for;
+- the object layout calculator (`lib/jvm/layout.ts`) against
+  [JOL](https://github.com/openjdk/jol) on the local JDK, for every preset and 40
+  random classes under three flag combinations (it downloads `jol-core` from Maven
+  Central on first run).
 
 To add an example: drop a `.java` file in `examples/java/`, add its title to
 `META`/`ORDER` in `scripts/build-examples.mjs`, then run `npm run examples && npm test`.
@@ -43,7 +60,7 @@ from live bytes copied or compacted. The UI shows these limits on the page.
 npm install
 npm run dev        # http://localhost:3000
 npm test           # needs a JDK on PATH
-npm run examples   # regenerate lib/jvm/examples.json (needs a JDK)
+npm run examples   # regenerate lib/jvm/examples.json and chapter-data.json (needs a JDK)
 npm run build      # static export to out/
 ```
 
@@ -55,19 +72,19 @@ or any bucket works.
 ```
 app/                    pages (Next.js App Router)
 components/iso.tsx      isometric drawing primitives (IsoBox, FloorText, WallText)
-components/StackMachine.tsx
-components/HeapSandbox.tsx
-components/HeroScene.tsx
-lib/jvm/                bytecode types, interpreter, generated examples
+components/Stepper.tsx  shared step/play/scrub controls for chapter diagrams
+components/*.tsx        one component per chapter diagram, plus the sandbox
+lib/jvm/                interpreter, class file parser, object layout, generated data
 lib/heap/engine.ts      generational heap simulation
 lib/chapters.ts         the 13-chapter plan
-examples/java/          source for the step-through examples
-scripts/                example builder and interpreter test
+examples/java/          source for the chapter 4 step-through examples
+examples/chapters/      source for chapters 1-3 and 5-7
+scripts/                data builders and tests
 ```
 
 ## Roadmap
 
-- **M1 (this):** chapter 4 + minimal sandbox
-- **M2:** chapters 1–3 and 5–7 (class files, loading, memory areas, objects)
+- **M1 (done):** chapter 4 + minimal sandbox
+- **M2 (done):** chapters 1–3 and 5–7 (class files, loading, memory areas, method calls, objects, allocation)
 - **M3:** chapters 8–10 + G1/ZGC in the sandbox, templates, more hypothesis checks
 - **M4:** chapters 11–13 (JIT, threads, the whole picture)

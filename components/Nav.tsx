@@ -22,7 +22,7 @@ export default function Nav() {
           Inside the JVM
         </a>
         <nav className="nav-links" aria-label="Main">
-          <a href="/learn/stack-machine/" aria-current={is("/learn")}>Course</a>
+          <a href="/learn/class-files/" aria-current={is("/learn")}>Course</a>
           <a href="/sandbox/" aria-current={is("/sandbox")}>Heap sandbox</a>
         </nav>
       </div>

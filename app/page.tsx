@@ -13,7 +13,7 @@ export default function Home() {
             watch the garbage collector fight back.
           </p>
           <div className="hero-actions">
-            <a className="btn" href="/learn/stack-machine/">Start with the stack machine →</a>
+            <a className="btn" href="/learn/class-files/">Start the course →</a>
             <a className="btn secondary" href="/sandbox/">Open the heap sandbox</a>
           </div>
         </div>
@@ -22,7 +22,7 @@ export default function Home() {
 
       <section className="wrap section">
         <div className="two-up">
-          <a href="/learn/stack-machine/" className="card feature">
+          <a href="/learn/class-files/" className="card feature">
             <span className="pill live">Course</span>
             <h3>Step through it</h3>
             <p className="muted">
@@ -44,7 +44,7 @@ export default function Home() {
       <section className="wrap section" id="chapters">
         <div className="eyebrow">Chapters</div>
         <h2>From source file to running program</h2>
-        <p className="muted prose">Chapter 4 is live. The rest are on the way.</p>
+        <p className="muted prose">Chapters 1 to 7 are live. The rest are on the way.</p>
         <div className="chapters">
           {CHAPTERS.map((c) =>
             c.available ? (

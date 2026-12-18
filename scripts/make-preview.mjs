@@ -13,7 +13,10 @@ cpSync(src, dst, { recursive: true });
 renameSync(join(dst, "_next"), join(dst, "assets"));
 for (const p of ["404", "404.html"]) rmSync(join(dst, p), { recursive: true, force: true });
 
-const ROUTES = ["learn/stack-machine/", "sandbox/", ""];
+const ROUTES = [
+  "learn/class-files/", "learn/class-loading/", "learn/runtime-data-areas/", "learn/stack-machine/",
+  "learn/method-calls/", "learn/objects/", "learn/allocation/", "sandbox/", "",
+];
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
