@@ -1,10 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_CONFIG, HeapSim, SCENARIOS, type CellState, type Collector, type GcEvent, type HeapConfig, type HeapView } from "../lib/heap/engine";
+import { DEFAULT_CONFIG, HeapSim, SCENARIOS, type CellState, type Collector, type GcEvent, type GcKind, type HeapConfig, type HeapView } from "../lib/heap/engine";
 import { IsoBox, iso, FloorText, WallText } from "./iso";
 
 const U = 25;
+
+const COLLECTOR_NAME: Record<Collector, string> = { serial: "Serial", parallel: "Parallel", g1: "G1", zgc: "ZGC" };
+/** Events that mean the collector lost: a full stop-the-world collection or an allocation stall. */
+const BAD = new Set<GcKind>(["full", "stall"]);
+
+function bannerText(ev: GcEvent, collector: Collector): string {
+  const ms = `${ev.pauseMs.toFixed(ev.pauseMs < 1 ? 2 : 1)} ms`;
+  switch (ev.kind) {
+    case "mark": return collector === "zgc" ? "ZGC old cycle started · running concurrently" : "Concurrent marking started · the app keeps running";
+    case "remark": return `Remark pause · ${ms}`;
+    case "mixed": return `Stop-the-world · mixed GC (young + old regions) · ${ms}`;
+    case "major": return `ZGC old cycle done · pause ${ms}`;
+    case "stall": return `Allocation stall · the collector fell behind · ${ms}`;
+    case "full": return `Stop-the-world · full GC · ${ms}`;
+    default: return collector === "zgc" ? `ZGC young cycle · pause ${ms}` : `Stop-the-world · minor GC · ${ms}`;
+  }
+}
 const CELL = 0.5;
 
 // Chart colours, checked with the dataviz palette validator (contrast WARN → every line is direct-labelled).
@@ -216,7 +233,7 @@ function PauseChart({ view }: { view: HeapView }) {
         return (
           <g key={`${e.t}-${i}`} onMouseEnter={() => setHover(e)} onMouseLeave={() => setHover(null)}>
             <rect x={x - 5} y={m.t} width={10} height={H - m.t - m.b} fill="transparent" />
-            <path d={`M${x - 1.5},${ys(0)} V${y + 2} q0,-2 1.5,-2 q1.5,0 1.5,2 V${ys(0)} Z`} fill={e.kind === "full" ? SERIES.old : "#8d7e70"} />
+            <path d={`M${x - 1.5},${ys(0)} V${y + 2} q0,-2 1.5,-2 q1.5,0 1.5,2 V${ys(0)} Z`} fill={BAD.has(e.kind) ? SERIES.old : "#8d7e70"} />
           </g>
         );
       })}
@@ -263,6 +280,7 @@ export default function HeapSandbox() {
   const [speed, setSpeed] = useState(1);
   const [flash, setFlash] = useState<{ ev: GcEvent; until: number } | null>(null);
   const [target, setTarget] = useState(50);
+  const [thrTarget, setThrTarget] = useState(95);
   const seenEvents = useRef(0);
   const scenario = SCENARIOS.find((s) => s.id === scenarioId)!;
 
@@ -283,11 +301,10 @@ export default function HeapSandbox() {
       lastT = now;
       const sim = simRef.current;
       if (running && !sim.oom) sim.step(dt * speed);
-      const total = sim.minorCount + sim.fullCount;
-      if (total > seenEvents.current) {
-        seenEvents.current = total;
+      if (sim.eventSeq > seenEvents.current) {
+        seenEvents.current = sim.eventSeq;
         const ev = sim.events[sim.events.length - 1];
-        if (ev) setFlash({ ev, until: now + (ev.kind === "full" ? 1400 : 700) });
+        if (ev) setFlash({ ev, until: now + (BAD.has(ev.kind) ? 1400 : 700) });
       }
       if (now - lastPaint > (reduce ? 250 : 50)) {
         lastPaint = now;
@@ -323,6 +340,8 @@ export default function HeapSandbox() {
 
   const pauseCheck = m.maxPauseMs === 0 ? "pending" : m.maxPauseMs <= target ? "pass" : "fail";
   const oomCheck = view.oom ? "fail" : view.t >= 60 ? "pass" : "pending";
+  const fullCheck = m.fullCount + sim.stallCount > 0 ? "fail" : view.t >= 60 ? "pass" : "pending";
+  const thrCheck = view.t < 10 ? "pending" : m.throughputPct >= thrTarget ? (view.t >= 60 ? "pass" : "pending") : "fail";
 
   return (
     <div>
@@ -344,8 +363,8 @@ export default function HeapSandbox() {
             {view.oom ? (
               <div className="banner oom" role="alert">java.lang.OutOfMemoryError: Java heap space</div>
             ) : showFlash ? (
-              <div className={`banner${showFlash.kind === "full" ? " full" : ""}`} role="status">
-                Stop-the-world · {showFlash.kind === "full" ? "full" : "minor"} GC · {showFlash.pauseMs.toFixed(1)} ms
+              <div className={`banner${BAD.has(showFlash.kind) ? " full" : ""}`} role="status">
+                {bannerText(showFlash, cfg.collector)}
                 {showFlash.overflowMB > 0.05 ? ` · survivors overflowed, ${showFlash.overflowMB.toFixed(1)} MB promoted early` : ""}
               </div>
             ) : null}
@@ -379,11 +398,15 @@ export default function HeapSandbox() {
             </div>
             <div className="metrics">
               <div className="metric"><div className="label">Minor GCs</div><div className="value">{m.minorCount}</div></div>
-              <div className="metric"><div className="label">Full GCs</div><div className="value">{m.fullCount}</div></div>
+              <div className={`metric${fullCheck === "fail" ? " bad" : ""}`}><div className="label">{cfg.collector === "zgc" ? "Stalls" : "Full GCs"}</div><div className="value">{cfg.collector === "zgc" ? sim.stallCount : m.fullCount}</div></div>
               <div className={`metric${pauseCheck === "fail" ? " bad" : ""}`}><div className="label">p99 pause</div><div className="value">{m.p99PauseMs.toFixed(1)}<small>ms</small></div></div>
               <div className={`metric${pauseCheck === "fail" ? " bad" : ""}`}><div className="label">Max pause</div><div className="value">{m.maxPauseMs.toFixed(1)}<small>ms</small></div></div>
               <div className={`metric${m.throughputPct < 95 ? " bad" : ""}`}><div className="label">Throughput</div><div className="value">{m.throughputPct.toFixed(1)}<small>%</small></div></div>
-              <div className="metric"><div className="label">Promoted</div><div className="value">{m.promotedMB.toFixed(0)}<small>MB</small></div></div>
+              {cfg.collector === "g1" || cfg.collector === "zgc" ? (
+                <div className="metric"><div className="label">Concurrent GC CPU</div><div className="value">{m.concurrentPct.toFixed(1)}<small>%</small></div></div>
+              ) : (
+                <div className="metric"><div className="label">Promoted</div><div className="value">{m.promotedMB.toFixed(0)}<small>MB</small></div></div>
+              )}
             </div>
           </div>
 
@@ -399,6 +422,16 @@ export default function HeapSandbox() {
               <span className="dot" />
               <span>Survives 60 s without running out of memory{oomCheck === "pending" ? ` (${Math.min(60, view.t).toFixed(0)} s)` : ""}</span>
             </div>
+            <div className={`check ${fullCheck}`}>
+              <span className="dot" />
+              <span>No full GC or allocation stall in 60 s</span>
+            </div>
+            <div className={`check ${thrCheck}`}>
+              <span className="dot" />
+              <span>Throughput stays at or above</span>
+              <input type="number" min={50} max={100} value={thrTarget} onChange={(e) => setThrTarget(Math.min(100, Math.max(50, +e.target.value)))} aria-label="Throughput target in percent" />
+              <span>%</span>
+            </div>
           </div>
 
           <div className="card" style={{ padding: 14 }}>
@@ -406,13 +439,16 @@ export default function HeapSandbox() {
             <div style={{ marginBottom: 14 }}>
               <div style={{ fontSize: "0.9rem", marginBottom: 6 }}>Collector <span className="muted" style={{ fontSize: "0.78rem" }}>(restarts)</span></div>
               <div className="seg" role="group" aria-label="Garbage collector">
-                {(["serial", "parallel"] as Collector[]).map((c) => (
+                {(["serial", "parallel", "g1", "zgc"] as Collector[]).map((c) => (
                   <button key={c} aria-pressed={cfg.collector === c} onClick={() => setRestartKnob({ collector: c })}>
-                    {c === "serial" ? "Serial" : "Parallel"}
+                    {COLLECTOR_NAME[c]}
                   </button>
                 ))}
               </div>
             </div>
+            {cfg.collector === "g1" && (
+              <Knob label="Pause goal (restarts)" value={cfg.pauseGoal ?? 200} min={10} max={500} step={10} unit=" ms" hint={`-XX:MaxGCPauseMillis. G1 resizes Eden to meet it: now ${m.edenMB.toFixed(0)} MB.`} onChange={(v) => setRestartKnob({ pauseGoal: v })} />
+            )}
             <Knob label="Heap size (restarts)" value={cfg.heapMB} min={64} max={1024} step={32} unit=" MB" hint="Young gen gets a third: Eden plus two survivor spaces." onChange={(v) => setRestartKnob({ heapMB: v })} />
             <Knob label="Allocation rate" value={cfg.allocRate} min={10} max={300} step={10} unit=" MB/s" onChange={(v) => setLiveKnob({ allocRate: v })} />
             <Knob label="Lives a few seconds" value={cfg.mediumPct} min={0} max={40} step={1} unit="%" hint="Sessions, buffers, caches with a TTL." onChange={(v) => setLiveKnob({ mediumPct: v })} />
@@ -426,8 +462,8 @@ export default function HeapSandbox() {
               {[...view.events].slice(-30).reverse().map((e, i) => (
                 <div key={`${e.t}-${i}`}>
                   <span>{e.t.toFixed(1)}s</span>
-                  <span className={e.kind === "full" ? "full" : undefined}>{e.kind}</span>
-                  <span>{e.pauseMs.toFixed(1)} ms · freed {e.freedMB.toFixed(0)} MB{e.promotedMB > 0.05 ? ` · promoted ${e.promotedMB.toFixed(1)}` : ""}</span>
+                  <span className={BAD.has(e.kind) ? "full" : undefined}>{e.kind}</span>
+                  <span>{e.kind === "mark" ? "concurrent marking started, no pause" : `${e.pauseMs.toFixed(e.pauseMs < 1 ? 2 : 1)} ms · freed ${e.freedMB.toFixed(0)} MB${e.promotedMB > 0.05 ? ` · promoted ${e.promotedMB.toFixed(1)}` : ""}`}</span>
                 </div>
               ))}
               {view.events.length === 0 && <span className="muted">No collections yet.</span>}

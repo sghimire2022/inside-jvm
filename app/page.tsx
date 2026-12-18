@@ -44,7 +44,7 @@ export default function Home() {
       <section className="wrap section" id="chapters">
         <div className="eyebrow">Chapters</div>
         <h2>From source file to running program</h2>
-        <p className="muted prose">Chapters 1 to 7 are live. The rest are on the way.</p>
+        <p className="muted prose">Chapters 1 to 10 are live. The JIT, threads and the whole picture are on the way.</p>
         <div className="chapters">
           {CHAPTERS.map((c) =>
             c.available ? (

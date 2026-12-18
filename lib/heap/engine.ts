@@ -2,7 +2,7 @@
 // Eden + two survivor spaces + old generation). It is a teaching model,
 // not a reproduction of HotSpot: see the "Model limits" note in the UI.
 
-export type Collector = "serial" | "parallel";
+export type Collector = "serial" | "parallel" | "g1" | "zgc";
 
 export interface HeapConfig {
   /** Total heap, MB. Young gen is 1/3, old gen 2/3 (like -XX:NewRatio=2). */
@@ -16,6 +16,8 @@ export interface HeapConfig {
   collector: Collector;
   /** Minor GCs an object must survive before promotion (MaxTenuringThreshold). */
   tenuring: number;
+  /** G1 only: the pause time goal, ms (-XX:MaxGCPauseMillis, default 200). */
+  pauseGoal?: number;
 }
 
 export const DEFAULT_CONFIG: HeapConfig = {
@@ -34,7 +36,16 @@ interface Cohort {
   age: number; // minor GCs survived
 }
 
-export type GcKind = "minor" | "full";
+/**
+ * minor: young collection (stop-the-world, except ZGC's which is concurrent with tiny pauses)
+ * mixed: G1 young collection that also evacuates some old regions
+ * full: whole-heap stop-the-world compaction
+ * remark: G1's short pause at the end of concurrent marking
+ * major: ZGC old-generation cycle (concurrent, tiny pauses)
+ * stall: the application had to wait because a concurrent collector fell behind
+ * mark: a concurrent marking cycle started (no pause)
+ */
+export type GcKind = "minor" | "mixed" | "full" | "remark" | "major" | "stall" | "mark";
 
 export interface GcEvent {
   t: number;
@@ -92,13 +103,28 @@ export interface Metrics {
   throughputPct: number;
   promotedMB: number;
   allocatedMB: number;
+  /** % of CPU taken by concurrent GC threads over the last 10 s (G1 marking, ZGC). */
+  concurrentPct: number;
+  /** Current Eden size, MB (G1 resizes it to meet its pause goal). */
+  edenMB: number;
 }
 
-// Rough collector speeds (MB of live data processed per second of pause).
+// Rough collector speeds (MB of live data processed per second of GC work).
 const SPEED: Record<Collector, { copy: number; full: number; minorBase: number; fullBase: number }> = {
   serial: { copy: 600, full: 300, minorBase: 1.5, fullBase: 8 },
   parallel: { copy: 2000, full: 1000, minorBase: 2.5, fullBase: 12 },
+  g1: { copy: 1800, full: 1000, minorBase: 3, fullBase: 15 },
+  zgc: { copy: 1500, full: 1000, minorBase: 0.15, fullBase: 0.3 },
 };
+/** Concurrent marking speed, MB of old gen per second of wall time (using a quarter of the cores). */
+const MARK_SPEED = 400;
+/**
+ * Fraction of application speed lost to GC barriers: extra code the JIT inserts around
+ * reference writes (G1) or reference loads (ZGC) so the collector can run alongside.
+ */
+const BARRIER_COST: Record<Collector, number> = { serial: 0, parallel: 0, g1: 0.02, zgc: 0.04 };
+/** Share of the machine that concurrent GC threads take while they run. */
+const CONCURRENT_SHARE = 0.25;
 
 const BATCH = 0.05; // seconds of allocation grouped into one cohort per class
 const SAMPLE_EVERY = 0.1;
@@ -139,10 +165,20 @@ export class HeapSim {
   private pauses: { t: number; ms: number }[] = [];
   minorCount = 0;
   fullCount = 0;
+  /** Increases with every event, including ones dropped from the capped log. */
+  eventSeq = 0;
+  stallCount = 0;
   promotedMB = 0;
   allocatedMB = 0;
 
-  readonly edenCap: number;
+  edenCap: number;
+  readonly edenMax: number;
+  /** G1: concurrent marking in progress until this time. ZGC: old cycle in progress. */
+  private markUntil = -1;
+  /** G1: old garbage found by the last marking, still to be reclaimed by mixed GCs. */
+  private mixedLeft = 0;
+  private mixedPer = 0;
+  private concurrent: { t: number; dur: number }[] = [];
   readonly survivorCap: number;
   readonly oldCap: number;
 
@@ -150,6 +186,7 @@ export class HeapSim {
     this.cfg = { ...cfg };
     const young = cfg.heapMB / 3;
     this.edenCap = young * 0.8;
+    this.edenMax = this.edenCap;
     this.survivorCap = young * 0.1;
     this.oldCap = cfg.heapMB - young;
     this.random = rng(seed);
@@ -167,6 +204,7 @@ export class HeapSim {
     const tick = 0.005;
     while (this.t < end && !this.oom) {
       const h = Math.min(tick, end - this.t);
+      if (this.markUntil >= 0 && this.t >= this.markUntil) this.finishMarking();
       if (this.t < this.pausedUntil) {
         // Stop-the-world: application threads are frozen, nothing allocates.
         this.t = Math.min(end, this.pausedUntil, this.t + h);
@@ -225,6 +263,8 @@ export class HeapSim {
     this.pauses.push({ t: start, ms });
     if (this.pauses.length > 2000) this.pauses.splice(0, this.pauses.length - 2000);
     this.events.push({ t: start, kind, pauseMs: ms, freedMB: freed, promotedMB: promoted, overflowMB: overflow });
+    this.eventSeq++;
+    if (kind === "stall") this.stallCount++;
     if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
   }
 
@@ -257,9 +297,104 @@ export class HeapSim {
     this.fromIndex = this.fromIndex === 0 ? 1 : 0;
     this.minorCount++;
     this.promotedMB += promoted;
-    const ms = sp.minorBase + (copied / sp.copy) * 1000;
-    this.pause("minor", ms, before - copied, promoted, overflow);
-    if (this.oldUsed() > this.oldCap * 0.92) this.fullGc();
+    const collector = this.cfg.collector;
+    let ms = sp.minorBase + (copied / sp.copy) * 1000;
+    let kind: GcKind = "minor";
+    let freed = before - copied;
+
+    if (collector === "zgc") {
+      // Generational ZGC: the copying happens concurrently. Only a few sub-millisecond
+      // pauses remain; the work shows up as CPU taken from the application instead.
+      this.runConcurrently((copied / sp.copy) / CONCURRENT_SHARE);
+      ms = sp.minorBase + this.random() * 0.15;
+      if (this.heapUsed() > this.cfg.heapMB * 0.97) {
+        // The collector fell behind: allocating threads must wait for it.
+        this.pause("stall", (copied / sp.copy) * 1000 + 5, 0, 0, 0);
+      }
+    } else if (collector === "g1" && this.mixedLeft > 0) {
+      // Mixed collection: also evacuate the old regions with the most garbage,
+      // as many as fit in the pause goal.
+      const goal = this.cfg.pauseGoal ?? 200;
+      const budgetMs = Math.max(0, goal - ms);
+      const dead = this.old.filter((c) => !this.isLive(c));
+      const deadMB = sum(dead);
+      // Old regions are never pure garbage: assume one live MB copied per 3 MB reclaimed.
+      // G1 spreads the work over up to 8 mixed GCs (G1MixedGCCountTarget), within the pause goal.
+      const byBudget = (budgetMs / 1000) * sp.copy * 3;
+      const reclaim = Math.min(deadMB, byBudget, Math.max(this.mixedPer, deadMB / 4, 1));
+      let got = 0;
+      this.old = this.old.filter((c) => {
+        if (got < reclaim && !this.isLive(c)) {
+          got += c.size;
+          return false;
+        }
+        return true;
+      });
+      this.mixedLeft = Math.max(0, this.mixedLeft - got);
+      if (got < 0.01) this.mixedLeft = 0;
+      ms += ((got / 3) / sp.copy) * 1000;
+      freed += got;
+      kind = "mixed";
+    }
+    this.pause(kind, ms, freed, promoted, overflow);
+
+    if (collector === "g1") {
+      // G1 resizes the young generation to meet its pause goal.
+      const goal = this.cfg.pauseGoal ?? 200;
+      if (ms > goal * 0.9) this.edenCap = Math.max(this.cfg.heapMB * 0.05, this.edenCap * 0.75);
+      else if (ms < goal * 0.4) this.edenCap = Math.min(this.edenMax, this.edenCap * 1.1);
+      // Start concurrent marking once the heap passes the occupancy threshold (IHOP, 45%).
+      if (this.markUntil < 0 && this.mixedLeft === 0 && this.oldUsed() > this.cfg.heapMB * 0.45) this.startMarking();
+      if (this.oldUsed() > this.oldCap * 0.97) this.fullGc();
+    } else if (collector === "zgc") {
+      if (this.markUntil < 0 && this.oldUsed() > this.oldCap * 0.6) this.startMarking();
+      if (this.oldUsed() > this.oldCap * 0.99) this.fullGc();
+    } else if (this.oldUsed() > this.oldCap * 0.92) this.fullGc();
+  }
+
+  private heapUsed() {
+    return sum(this.eden) + sum(this.from) + this.oldUsed();
+  }
+
+  private runConcurrently(dur: number) {
+    const start = Math.max(this.t, this.concurrent.length ? this.concurrent[this.concurrent.length - 1].t : 0);
+    this.concurrent.push({ t: start, dur });
+    if (this.concurrent.length > 2000) this.concurrent.splice(0, this.concurrent.length - 2000);
+  }
+
+  private note(kind: GcKind) {
+    this.events.push({ t: this.t, kind, pauseMs: 0, freedMB: 0, promotedMB: 0, overflowMB: 0 });
+    this.eventSeq++;
+    if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
+  }
+
+  /** Concurrent marking of the old generation, while the application keeps running. */
+  private startMarking() {
+    const dur = this.oldUsed() / MARK_SPEED;
+    this.markUntil = this.t + dur;
+    this.runConcurrently(dur);
+    this.note("mark");
+  }
+
+  private finishMarking() {
+    this.markUntil = -1;
+    const dead = sum(this.old.filter((c) => !this.isLive(c)));
+    if (this.cfg.collector === "g1") {
+      // Remark: a short pause to finish marking. Then mixed GCs reclaim the garbage it found.
+      this.pause("remark", 2 + (this.oldUsed() / 1000) * 4, 0, 0, 0);
+      this.mixedLeft = dead;
+      this.mixedPer = dead / 8;
+    } else {
+      // ZGC relocates the old garbage away concurrently too.
+      const before = this.oldUsed();
+      this.old = this.old.filter(this.isLive);
+      this.runConcurrently((this.oldUsed() / SPEED.zgc.copy) / CONCURRENT_SHARE);
+      this.pause("major", SPEED.zgc.fullBase + this.random() * 0.2, before - this.oldUsed(), 0, 0);
+      if (this.oldUsed() > this.oldCap * 0.98) {
+        this.oom = true;
+        this.sample();
+      }
+    }
   }
 
   private promote(c: Cohort) {
@@ -280,8 +415,13 @@ export class HeapSim {
     const live = this.oldUsed();
     const after = live + sum(this.eden) + sum(this.from);
     this.fullCount++;
+    this.mixedLeft = 0;
     const ms = sp.fullBase + (after / sp.full) * 1000;
-    this.pause("full", ms, before - after, 0, 0);
+    if (this.cfg.collector === "zgc") {
+      // ZGC has no stop-the-world full GC: when it can't keep up, threads stall instead.
+      this.fullCount--;
+      this.pause("stall", (after / SPEED.zgc.copy) * 1000, before - after, 0, 0);
+    } else this.pause("full", ms, before - after, 0, 0);
     if (live > this.oldCap * 0.98) {
       this.oom = true;
       this.sample();
@@ -346,15 +486,23 @@ export class HeapSim {
       const e = Math.min(p.t + p.ms / 1000, this.t);
       if (e > s) paused += e - s;
     }
+    let conc = 0;
+    for (const c of this.concurrent) {
+      const s = Math.max(c.t, from);
+      const e = Math.min(c.t + c.dur, this.t);
+      if (e > s) conc += (e - s) * CONCURRENT_SHARE;
+    }
     const span = this.t - from;
     return {
       minorCount: this.minorCount,
       fullCount: this.fullCount,
       p99PauseMs: p99,
       maxPauseMs: ms.length ? ms[ms.length - 1] : 0,
-      throughputPct: span > 0 ? Math.max(0, 100 * (1 - paused / span)) : 100,
+      throughputPct: span > 0 ? Math.max(0, 100 * (1 - (paused + conc) / span) * (1 - BARRIER_COST[this.cfg.collector])) : 100,
       promotedMB: this.promotedMB,
       allocatedMB: this.allocatedMB,
+      concurrentPct: span > 0 ? (100 * conc) / span : 0,
+      edenMB: this.edenCap,
     };
   }
 
@@ -406,6 +554,20 @@ export const SCENARIOS: Scenario[] = [
     story: "A static map that only grows. A small share of every request is kept forever.",
     config: { heapMB: 256, allocRate: 60, mediumPct: 2, leakPct: 5, collector: "serial", tenuring: 6 },
     tryThis: "Old gen climbs after every full GC until there's nothing left to free. A bigger heap only delays the OutOfMemoryError.",
+  },
+  {
+    id: "batch",
+    name: "Batch job",
+    story: "A nightly job crunching a big working set. Nobody is waiting on a single request, so only total throughput matters.",
+    config: { heapMB: 768, allocRate: 150, mediumPct: 12, leakPct: 0, collector: "parallel", tenuring: 6 },
+    tryThis: "Parallel spends the least CPU on GC. Switch to ZGC: pauses vanish, but watch throughput and the concurrent CPU it takes.",
+  },
+  {
+    id: "latency",
+    name: "Low-latency service",
+    story: "A trading or ad-bidding service with a big heap, where every millisecond of pause is a lost request.",
+    config: { heapMB: 1024, allocRate: 250, mediumPct: 12, leakPct: 0, collector: "g1", tenuring: 6, pauseGoal: 200 },
+    tryThis: "Lower G1's pause goal and watch it shrink Eden to keep up. Then try ZGC and set the pause check to 1 ms.",
   },
   {
     id: "tiny",
