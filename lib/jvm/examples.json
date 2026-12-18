@@ -1,0 +1,607 @@
+[
+  {
+    "id": "arithmetic",
+    "className": "Arithmetic",
+    "title": "Arithmetic",
+    "blurb": "Two locals, one expression. Watch y * 4 happen before the addition.",
+    "source": "public class Arithmetic {\n    public static void main(String[] args) {\n        int x = 2;\n        int y = 3;\n        int z = x + y * 4;\n        System.out.println(z);\n    }\n}\n",
+    "methods": [
+      {
+        "name": "main",
+        "descriptor": "([Ljava/lang/String;)V",
+        "maxStack": 3,
+        "maxLocals": 4,
+        "code": [
+          {
+            "pc": 0,
+            "op": "iconst_2"
+          },
+          {
+            "pc": 1,
+            "op": "istore_1"
+          },
+          {
+            "pc": 2,
+            "op": "iconst_3"
+          },
+          {
+            "pc": 3,
+            "op": "istore_2"
+          },
+          {
+            "pc": 4,
+            "op": "iload_1"
+          },
+          {
+            "pc": 5,
+            "op": "iload_2"
+          },
+          {
+            "pc": 6,
+            "op": "iconst_4"
+          },
+          {
+            "pc": 7,
+            "op": "imul"
+          },
+          {
+            "pc": 8,
+            "op": "iadd"
+          },
+          {
+            "pc": 9,
+            "op": "istore_3"
+          },
+          {
+            "pc": 10,
+            "op": "getstatic",
+            "args": [
+              "#7"
+            ],
+            "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+          },
+          {
+            "pc": 13,
+            "op": "iload_3"
+          },
+          {
+            "pc": 14,
+            "op": "invokevirtual",
+            "args": [
+              "#13"
+            ],
+            "ref": "Method java/io/PrintStream.println:(I)V"
+          },
+          {
+            "pc": 17,
+            "op": "return"
+          }
+        ],
+        "lines": [
+          {
+            "line": 3,
+            "pc": 0
+          },
+          {
+            "line": 4,
+            "pc": 2
+          },
+          {
+            "line": 5,
+            "pc": 4
+          },
+          {
+            "line": 6,
+            "pc": 10
+          },
+          {
+            "line": 7,
+            "pc": 17
+          }
+        ],
+        "locals": [
+          {
+            "start": 0,
+            "length": 18,
+            "slot": 0,
+            "name": "args",
+            "type": "[Ljava/lang/String;"
+          },
+          {
+            "start": 2,
+            "length": 16,
+            "slot": 1,
+            "name": "x",
+            "type": "I"
+          },
+          {
+            "start": 4,
+            "length": 14,
+            "slot": 2,
+            "name": "y",
+            "type": "I"
+          },
+          {
+            "start": 10,
+            "length": 8,
+            "slot": 3,
+            "name": "z",
+            "type": "I"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loop",
+    "className": "Loop",
+    "title": "A for loop",
+    "blurb": "Loops are just jumps: a compare, a conditional branch and a goto.",
+    "source": "public class Loop {\n    public static void main(String[] args) {\n        int sum = 0;\n        for (int i = 1; i <= 4; i++) {\n            sum += i;\n        }\n        System.out.println(sum);\n    }\n}\n",
+    "methods": [
+      {
+        "name": "main",
+        "descriptor": "([Ljava/lang/String;)V",
+        "maxStack": 2,
+        "maxLocals": 3,
+        "code": [
+          {
+            "pc": 0,
+            "op": "iconst_0"
+          },
+          {
+            "pc": 1,
+            "op": "istore_1"
+          },
+          {
+            "pc": 2,
+            "op": "iconst_1"
+          },
+          {
+            "pc": 3,
+            "op": "istore_2"
+          },
+          {
+            "pc": 4,
+            "op": "iload_2"
+          },
+          {
+            "pc": 5,
+            "op": "iconst_4"
+          },
+          {
+            "pc": 6,
+            "op": "if_icmpgt",
+            "args": [
+              19
+            ]
+          },
+          {
+            "pc": 9,
+            "op": "iload_1"
+          },
+          {
+            "pc": 10,
+            "op": "iload_2"
+          },
+          {
+            "pc": 11,
+            "op": "iadd"
+          },
+          {
+            "pc": 12,
+            "op": "istore_1"
+          },
+          {
+            "pc": 13,
+            "op": "iinc",
+            "args": [
+              2,
+              1
+            ]
+          },
+          {
+            "pc": 16,
+            "op": "goto",
+            "args": [
+              4
+            ]
+          },
+          {
+            "pc": 19,
+            "op": "getstatic",
+            "args": [
+              "#7"
+            ],
+            "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+          },
+          {
+            "pc": 22,
+            "op": "iload_1"
+          },
+          {
+            "pc": 23,
+            "op": "invokevirtual",
+            "args": [
+              "#13"
+            ],
+            "ref": "Method java/io/PrintStream.println:(I)V"
+          },
+          {
+            "pc": 26,
+            "op": "return"
+          }
+        ],
+        "lines": [
+          {
+            "line": 3,
+            "pc": 0
+          },
+          {
+            "line": 4,
+            "pc": 2
+          },
+          {
+            "line": 5,
+            "pc": 9
+          },
+          {
+            "line": 4,
+            "pc": 13
+          },
+          {
+            "line": 7,
+            "pc": 19
+          },
+          {
+            "line": 8,
+            "pc": 26
+          }
+        ],
+        "locals": [
+          {
+            "start": 4,
+            "length": 15,
+            "slot": 2,
+            "name": "i",
+            "type": "I"
+          },
+          {
+            "start": 0,
+            "length": 27,
+            "slot": 0,
+            "name": "args",
+            "type": "[Ljava/lang/String;"
+          },
+          {
+            "start": 2,
+            "length": 25,
+            "slot": 1,
+            "name": "sum",
+            "type": "I"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "max",
+    "className": "Max",
+    "title": "Calling a method",
+    "blurb": "Arguments travel on the operand stack into a brand-new frame.",
+    "source": "public class Max {\n    static int max(int a, int b) {\n        if (a > b) {\n            return a;\n        }\n        return b;\n    }\n\n    public static void main(String[] args) {\n        int m = max(7, 12);\n        System.out.println(m);\n    }\n}\n",
+    "methods": [
+      {
+        "name": "max",
+        "descriptor": "(II)I",
+        "maxStack": 2,
+        "maxLocals": 2,
+        "code": [
+          {
+            "pc": 0,
+            "op": "iload_0"
+          },
+          {
+            "pc": 1,
+            "op": "iload_1"
+          },
+          {
+            "pc": 2,
+            "op": "if_icmple",
+            "args": [
+              7
+            ]
+          },
+          {
+            "pc": 5,
+            "op": "iload_0"
+          },
+          {
+            "pc": 6,
+            "op": "ireturn"
+          },
+          {
+            "pc": 7,
+            "op": "iload_1"
+          },
+          {
+            "pc": 8,
+            "op": "ireturn"
+          }
+        ],
+        "lines": [
+          {
+            "line": 3,
+            "pc": 0
+          },
+          {
+            "line": 4,
+            "pc": 5
+          },
+          {
+            "line": 6,
+            "pc": 7
+          }
+        ],
+        "locals": [
+          {
+            "start": 0,
+            "length": 9,
+            "slot": 0,
+            "name": "a",
+            "type": "I"
+          },
+          {
+            "start": 0,
+            "length": 9,
+            "slot": 1,
+            "name": "b",
+            "type": "I"
+          }
+        ]
+      },
+      {
+        "name": "main",
+        "descriptor": "([Ljava/lang/String;)V",
+        "maxStack": 2,
+        "maxLocals": 2,
+        "code": [
+          {
+            "pc": 0,
+            "op": "bipush",
+            "args": [
+              7
+            ]
+          },
+          {
+            "pc": 2,
+            "op": "bipush",
+            "args": [
+              12
+            ]
+          },
+          {
+            "pc": 4,
+            "op": "invokestatic",
+            "args": [
+              "#7"
+            ],
+            "ref": "Method max:(II)I"
+          },
+          {
+            "pc": 7,
+            "op": "istore_1"
+          },
+          {
+            "pc": 8,
+            "op": "getstatic",
+            "args": [
+              "#13"
+            ],
+            "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+          },
+          {
+            "pc": 11,
+            "op": "iload_1"
+          },
+          {
+            "pc": 12,
+            "op": "invokevirtual",
+            "args": [
+              "#19"
+            ],
+            "ref": "Method java/io/PrintStream.println:(I)V"
+          },
+          {
+            "pc": 15,
+            "op": "return"
+          }
+        ],
+        "lines": [
+          {
+            "line": 10,
+            "pc": 0
+          },
+          {
+            "line": 11,
+            "pc": 8
+          },
+          {
+            "line": 12,
+            "pc": 15
+          }
+        ],
+        "locals": [
+          {
+            "start": 0,
+            "length": 16,
+            "slot": 0,
+            "name": "args",
+            "type": "[Ljava/lang/String;"
+          },
+          {
+            "start": 8,
+            "length": 8,
+            "slot": 1,
+            "name": "m",
+            "type": "I"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "factorial",
+    "className": "Factorial",
+    "title": "Recursion",
+    "blurb": "Every call to fact gets its own frame, its own locals, its own stack.",
+    "source": "public class Factorial {\n    static int fact(int n) {\n        if (n <= 1) {\n            return 1;\n        }\n        return n * fact(n - 1);\n    }\n\n    public static void main(String[] args) {\n        System.out.println(fact(4));\n    }\n}\n",
+    "methods": [
+      {
+        "name": "fact",
+        "descriptor": "(I)I",
+        "maxStack": 3,
+        "maxLocals": 1,
+        "code": [
+          {
+            "pc": 0,
+            "op": "iload_0"
+          },
+          {
+            "pc": 1,
+            "op": "iconst_1"
+          },
+          {
+            "pc": 2,
+            "op": "if_icmpgt",
+            "args": [
+              7
+            ]
+          },
+          {
+            "pc": 5,
+            "op": "iconst_1"
+          },
+          {
+            "pc": 6,
+            "op": "ireturn"
+          },
+          {
+            "pc": 7,
+            "op": "iload_0"
+          },
+          {
+            "pc": 8,
+            "op": "iload_0"
+          },
+          {
+            "pc": 9,
+            "op": "iconst_1"
+          },
+          {
+            "pc": 10,
+            "op": "isub"
+          },
+          {
+            "pc": 11,
+            "op": "invokestatic",
+            "args": [
+              "#7"
+            ],
+            "ref": "Method fact:(I)I"
+          },
+          {
+            "pc": 14,
+            "op": "imul"
+          },
+          {
+            "pc": 15,
+            "op": "ireturn"
+          }
+        ],
+        "lines": [
+          {
+            "line": 3,
+            "pc": 0
+          },
+          {
+            "line": 4,
+            "pc": 5
+          },
+          {
+            "line": 6,
+            "pc": 7
+          }
+        ],
+        "locals": [
+          {
+            "start": 0,
+            "length": 16,
+            "slot": 0,
+            "name": "n",
+            "type": "I"
+          }
+        ]
+      },
+      {
+        "name": "main",
+        "descriptor": "([Ljava/lang/String;)V",
+        "maxStack": 2,
+        "maxLocals": 1,
+        "code": [
+          {
+            "pc": 0,
+            "op": "getstatic",
+            "args": [
+              "#13"
+            ],
+            "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+          },
+          {
+            "pc": 3,
+            "op": "iconst_4"
+          },
+          {
+            "pc": 4,
+            "op": "invokestatic",
+            "args": [
+              "#7"
+            ],
+            "ref": "Method fact:(I)I"
+          },
+          {
+            "pc": 7,
+            "op": "invokevirtual",
+            "args": [
+              "#19"
+            ],
+            "ref": "Method java/io/PrintStream.println:(I)V"
+          },
+          {
+            "pc": 10,
+            "op": "return"
+          }
+        ],
+        "lines": [
+          {
+            "line": 10,
+            "pc": 0
+          },
+          {
+            "line": 11,
+            "pc": 10
+          }
+        ],
+        "locals": [
+          {
+            "start": 0,
+            "length": 11,
+            "slot": 0,
+            "name": "args",
+            "type": "[Ljava/lang/String;"
+          }
+        ]
+      }
+    ]
+  }
+]
