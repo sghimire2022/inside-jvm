@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ChapterNav from "../../../components/ChapterNav";
 import StackMachine from "../../../components/StackMachine";
 
 export const metadata: Metadata = {
@@ -103,12 +104,7 @@ $ javap -c Arithmetic
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "40px 0 0" }}>
-          <span className="btn secondary" aria-disabled="true" style={{ opacity: 0.5, cursor: "default" }}>
-            Chapter 5 · Method calls (coming soon)
-          </span>
-          <a className="btn" href="/sandbox/">Meanwhile, break a heap →</a>
-        </div>
+        <ChapterNav n={4} />
       </section>
     </>
   );

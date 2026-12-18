@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start",
     "preview": "next build && node scripts/make-preview.mjs",
-    "examples": "node scripts/build-examples.mjs",
-    "test": "tsx scripts/test-interpreter.ts"
+    "examples": "node scripts/build-examples.mjs && node scripts/build-chapter-data.mjs",
+    "test": "tsx scripts/test-interpreter.ts && tsx scripts/test-classfile.ts && tsx scripts/test-layout.ts"
   },
   "dependencies": {
     "next": "^15.5.31",

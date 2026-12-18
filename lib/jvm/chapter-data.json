@@ -1,0 +1,612 @@
+{
+ "javac": "javac 21.0.13.1",
+ "sources": {
+  "Point": "public class Point {\n    private final int x;\n    private final int y;\n\n    public Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    public int distanceSquared() {\n        return x * x + y * y;\n    }\n\n    public static void main(String[] args) {\n        Point p = new Point(3, 4);\n        System.out.println(p.distanceSquared());\n    }\n}\n",
+  "Config": "public class Config {\n    static final int LIMIT = 5;\n    static int max = 10;\n    static String name = \"jvm\";\n\n    static {\n        System.out.println(\"Config initialised\");\n    }\n\n    public static void main(String[] args) {\n        System.out.println(name + \" \" + max + \" \" + LIMIT);\n    }\n}\n",
+  "Calls": "interface Named {\n    String name();\n}\n\nabstract class Animal implements Named {\n    public String name() { return \"animal\"; }\n    abstract String speak();\n}\n\nclass Dog extends Animal {\n    String speak() { return \"Woof\"; }\n}\n\nclass Cat extends Animal {\n    public String name() { return \"cat\"; }\n    String speak() { return \"Meow\"; }\n}\n\npublic class Calls {\n    static Animal adopt(boolean likesCats) {\n        return likesCats ? new Cat() : new Dog();\n    }\n\n    public static void main(String[] args) {\n        Animal a = adopt(true);\n        String s = a.speak();\n        Named n = a;\n        String who = n.name();\n        System.out.println(who + \" says \" + s);\n    }\n}\n"
+ },
+ "pointClass": {
+  "base64": "yv66vgAAAEEAKQoAAgADBwAEDAAFAAYBABBqYXZhL2xhbmcvT2JqZWN0AQAGPGluaXQ+AQADKClWCQAIAAkHAAoMAAsADAEABVBvaW50AQABeAEAAUkJAAgADgwADwAMAQABeQoACAARDAAFABIBAAUoSUkpVgkAFAAVBwAWDAAXABgBABBqYXZhL2xhbmcvU3lzdGVtAQADb3V0AQAVTGphdmEvaW8vUHJpbnRTdHJlYW07CgAIABoMABsAHAEAD2Rpc3RhbmNlU3F1YXJlZAEAAygpSQoAHgAfBwAgDAAhACIBABNqYXZhL2lvL1ByaW50U3RyZWFtAQAHcHJpbnRsbgEABChJKVYBAARDb2RlAQAPTGluZU51bWJlclRhYmxlAQAEbWFpbgEAFihbTGphdmEvbGFuZy9TdHJpbmc7KVYBAApTb3VyY2VGaWxlAQAKUG9pbnQuamF2YQAhAAgAAgAAAAIAEgALAAwAAAASAA8ADAAAAAMAAQAFABIAAQAjAAAAMwACAAMAAAAPKrcAASobtQAHKhy1AA2xAAAAAQAkAAAAEgAEAAAABQAEAAYACQAHAA4ACAABABsAHAABACMAAAAsAAMAAQAAABQqtAAHKrQAB2gqtAANKrQADWhgrAAAAAEAJAAAAAYAAQAAAAsACQAlACYAAQAjAAAANQAEAAIAAAAVuwAIWQYHtwAQTLIAEyu2ABm2AB2xAAAAAQAkAAAADgADAAAADwAKABAAFAARAAEAJwAAAAIAKA==",
+  "size": 577,
+  "javapConstants": 40,
+  "major": 65
+ },
+ "classes": {
+  "Point": {
+   "methods": [
+    {
+     "name": "<init>",
+     "signature": "public Point(int, int)",
+     "code": [
+      {
+       "pc": 0,
+       "op": "aload_0"
+      },
+      {
+       "pc": 1,
+       "op": "invokespecial",
+       "args": "#1",
+       "ref": "Method java/lang/Object.\"<init>\":()V"
+      },
+      {
+       "pc": 4,
+       "op": "aload_0"
+      },
+      {
+       "pc": 5,
+       "op": "iload_1"
+      },
+      {
+       "pc": 6,
+       "op": "putfield",
+       "args": "#7",
+       "ref": "Field x:I"
+      },
+      {
+       "pc": 9,
+       "op": "aload_0"
+      },
+      {
+       "pc": 10,
+       "op": "iload_2"
+      },
+      {
+       "pc": 11,
+       "op": "putfield",
+       "args": "#13",
+       "ref": "Field y:I"
+      },
+      {
+       "pc": 14,
+       "op": "return"
+      }
+     ]
+    },
+    {
+     "name": "distanceSquared",
+     "signature": "public int distanceSquared()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "aload_0"
+      },
+      {
+       "pc": 1,
+       "op": "getfield",
+       "args": "#7",
+       "ref": "Field x:I"
+      },
+      {
+       "pc": 4,
+       "op": "aload_0"
+      },
+      {
+       "pc": 5,
+       "op": "getfield",
+       "args": "#7",
+       "ref": "Field x:I"
+      },
+      {
+       "pc": 8,
+       "op": "imul"
+      },
+      {
+       "pc": 9,
+       "op": "aload_0"
+      },
+      {
+       "pc": 10,
+       "op": "getfield",
+       "args": "#13",
+       "ref": "Field y:I"
+      },
+      {
+       "pc": 13,
+       "op": "aload_0"
+      },
+      {
+       "pc": 14,
+       "op": "getfield",
+       "args": "#13",
+       "ref": "Field y:I"
+      },
+      {
+       "pc": 17,
+       "op": "imul"
+      },
+      {
+       "pc": 18,
+       "op": "iadd"
+      },
+      {
+       "pc": 19,
+       "op": "ireturn"
+      }
+     ]
+    },
+    {
+     "name": "main",
+     "signature": "public static void main(java.lang.String[])",
+     "code": [
+      {
+       "pc": 0,
+       "op": "new",
+       "args": "#8",
+       "ref": "class Point"
+      },
+      {
+       "pc": 3,
+       "op": "dup"
+      },
+      {
+       "pc": 4,
+       "op": "iconst_3"
+      },
+      {
+       "pc": 5,
+       "op": "iconst_4"
+      },
+      {
+       "pc": 6,
+       "op": "invokespecial",
+       "args": "#16",
+       "ref": "Method \"<init>\":(II)V"
+      },
+      {
+       "pc": 9,
+       "op": "astore_1"
+      },
+      {
+       "pc": 10,
+       "op": "getstatic",
+       "args": "#19",
+       "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+      },
+      {
+       "pc": 13,
+       "op": "aload_1"
+      },
+      {
+       "pc": 14,
+       "op": "invokevirtual",
+       "args": "#25",
+       "ref": "Method distanceSquared:()I"
+      },
+      {
+       "pc": 17,
+       "op": "invokevirtual",
+       "args": "#29",
+       "ref": "Method java/io/PrintStream.println:(I)V"
+      },
+      {
+       "pc": 20,
+       "op": "return"
+      }
+     ]
+    }
+   ]
+  },
+  "Config": {
+   "methods": [
+    {
+     "name": "<init>",
+     "signature": "public Config()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "aload_0"
+      },
+      {
+       "pc": 1,
+       "op": "invokespecial",
+       "args": "#1",
+       "ref": "Method java/lang/Object.\"<init>\":()V"
+      },
+      {
+       "pc": 4,
+       "op": "return"
+      }
+     ]
+    },
+    {
+     "name": "main",
+     "signature": "public static void main(java.lang.String[])",
+     "code": [
+      {
+       "pc": 0,
+       "op": "getstatic",
+       "args": "#7",
+       "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+      },
+      {
+       "pc": 3,
+       "op": "getstatic",
+       "args": "#13",
+       "ref": "Field name:Ljava/lang/String;"
+      },
+      {
+       "pc": 6,
+       "op": "getstatic",
+       "args": "#19",
+       "ref": "Field max:I"
+      },
+      {
+       "pc": 9,
+       "op": "invokedynamic",
+       "args": "#23, 0",
+       "ref": "InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;I)Ljava/lang/String;"
+      },
+      {
+       "pc": 14,
+       "op": "invokevirtual",
+       "args": "#27",
+       "ref": "Method java/io/PrintStream.println:(Ljava/lang/String;)V"
+      },
+      {
+       "pc": 17,
+       "op": "return"
+      }
+     ]
+    },
+    {
+     "name": "<clinit>",
+     "signature": "static {}",
+     "code": [
+      {
+       "pc": 0,
+       "op": "bipush",
+       "args": "10"
+      },
+      {
+       "pc": 2,
+       "op": "putstatic",
+       "args": "#19",
+       "ref": "Field max:I"
+      },
+      {
+       "pc": 5,
+       "op": "ldc",
+       "args": "#33",
+       "ref": "String jvm"
+      },
+      {
+       "pc": 7,
+       "op": "putstatic",
+       "args": "#13",
+       "ref": "Field name:Ljava/lang/String;"
+      },
+      {
+       "pc": 10,
+       "op": "getstatic",
+       "args": "#7",
+       "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+      },
+      {
+       "pc": 13,
+       "op": "ldc",
+       "args": "#35",
+       "ref": "String Config initialised"
+      },
+      {
+       "pc": 15,
+       "op": "invokevirtual",
+       "args": "#27",
+       "ref": "Method java/io/PrintStream.println:(Ljava/lang/String;)V"
+      },
+      {
+       "pc": 18,
+       "op": "return"
+      }
+     ]
+    }
+   ]
+  },
+  "Calls": {
+   "methods": [
+    {
+     "name": "<init>",
+     "signature": "public Calls()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "aload_0"
+      },
+      {
+       "pc": 1,
+       "op": "invokespecial",
+       "args": "#1",
+       "ref": "Method java/lang/Object.\"<init>\":()V"
+      },
+      {
+       "pc": 4,
+       "op": "return"
+      }
+     ]
+    },
+    {
+     "name": "adopt",
+     "signature": "static Animal adopt(boolean)",
+     "code": [
+      {
+       "pc": 0,
+       "op": "iload_0"
+      },
+      {
+       "pc": 1,
+       "op": "ifeq",
+       "args": "14"
+      },
+      {
+       "pc": 4,
+       "op": "new",
+       "args": "#7",
+       "ref": "class Cat"
+      },
+      {
+       "pc": 7,
+       "op": "dup"
+      },
+      {
+       "pc": 8,
+       "op": "invokespecial",
+       "args": "#9",
+       "ref": "Method Cat.\"<init>\":()V"
+      },
+      {
+       "pc": 11,
+       "op": "goto",
+       "args": "21"
+      },
+      {
+       "pc": 14,
+       "op": "new",
+       "args": "#10",
+       "ref": "class Dog"
+      },
+      {
+       "pc": 17,
+       "op": "dup"
+      },
+      {
+       "pc": 18,
+       "op": "invokespecial",
+       "args": "#12",
+       "ref": "Method Dog.\"<init>\":()V"
+      },
+      {
+       "pc": 21,
+       "op": "areturn"
+      }
+     ]
+    },
+    {
+     "name": "main",
+     "signature": "public static void main(java.lang.String[])",
+     "code": [
+      {
+       "pc": 0,
+       "op": "iconst_1"
+      },
+      {
+       "pc": 1,
+       "op": "invokestatic",
+       "args": "#13",
+       "ref": "Method adopt:(Z)LAnimal;"
+      },
+      {
+       "pc": 4,
+       "op": "astore_1"
+      },
+      {
+       "pc": 5,
+       "op": "aload_1"
+      },
+      {
+       "pc": 6,
+       "op": "invokevirtual",
+       "args": "#19",
+       "ref": "Method Animal.speak:()Ljava/lang/String;"
+      },
+      {
+       "pc": 9,
+       "op": "astore_2"
+      },
+      {
+       "pc": 10,
+       "op": "aload_1"
+      },
+      {
+       "pc": 11,
+       "op": "astore_3"
+      },
+      {
+       "pc": 12,
+       "op": "aload_3"
+      },
+      {
+       "pc": 13,
+       "op": "invokeinterface",
+       "args": "#25, 1",
+       "ref": "InterfaceMethod Named.name:()Ljava/lang/String;"
+      },
+      {
+       "pc": 18,
+       "op": "astore",
+       "args": "4"
+      },
+      {
+       "pc": 20,
+       "op": "getstatic",
+       "args": "#30",
+       "ref": "Field java/lang/System.out:Ljava/io/PrintStream;"
+      },
+      {
+       "pc": 23,
+       "op": "aload",
+       "args": "4"
+      },
+      {
+       "pc": 25,
+       "op": "aload_2"
+      },
+      {
+       "pc": 26,
+       "op": "invokedynamic",
+       "args": "#36, 0",
+       "ref": "InvokeDynamic #0:makeConcatWithConstants:(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+      },
+      {
+       "pc": 31,
+       "op": "invokevirtual",
+       "args": "#40",
+       "ref": "Method java/io/PrintStream.println:(Ljava/lang/String;)V"
+      },
+      {
+       "pc": 34,
+       "op": "return"
+      }
+     ]
+    }
+   ]
+  },
+  "Animal": {
+   "methods": [
+    {
+     "name": "<init>",
+     "signature": "Animal()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "aload_0"
+      },
+      {
+       "pc": 1,
+       "op": "invokespecial",
+       "args": "#1",
+       "ref": "Method java/lang/Object.\"<init>\":()V"
+      },
+      {
+       "pc": 4,
+       "op": "return"
+      }
+     ]
+    },
+    {
+     "name": "name",
+     "signature": "public java.lang.String name()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "ldc",
+       "args": "#7",
+       "ref": "String animal"
+      },
+      {
+       "pc": 2,
+       "op": "areturn"
+      }
+     ]
+    }
+   ]
+  },
+  "Dog": {
+   "methods": [
+    {
+     "name": "<init>",
+     "signature": "Dog()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "aload_0"
+      },
+      {
+       "pc": 1,
+       "op": "invokespecial",
+       "args": "#1",
+       "ref": "Method Animal.\"<init>\":()V"
+      },
+      {
+       "pc": 4,
+       "op": "return"
+      }
+     ]
+    },
+    {
+     "name": "speak",
+     "signature": "java.lang.String speak()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "ldc",
+       "args": "#7",
+       "ref": "String Woof"
+      },
+      {
+       "pc": 2,
+       "op": "areturn"
+      }
+     ]
+    }
+   ]
+  },
+  "Cat": {
+   "methods": [
+    {
+     "name": "<init>",
+     "signature": "Cat()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "aload_0"
+      },
+      {
+       "pc": 1,
+       "op": "invokespecial",
+       "args": "#1",
+       "ref": "Method Animal.\"<init>\":()V"
+      },
+      {
+       "pc": 4,
+       "op": "return"
+      }
+     ]
+    },
+    {
+     "name": "name",
+     "signature": "public java.lang.String name()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "ldc",
+       "args": "#7",
+       "ref": "String cat"
+      },
+      {
+       "pc": 2,
+       "op": "areturn"
+      }
+     ]
+    },
+    {
+     "name": "speak",
+     "signature": "java.lang.String speak()",
+     "code": [
+      {
+       "pc": 0,
+       "op": "ldc",
+       "args": "#9",
+       "ref": "String Meow"
+      },
+      {
+       "pc": 2,
+       "op": "areturn"
+      }
+     ]
+    }
+   ]
+  },
+  "Named": {
+   "methods": []
+  }
+ }
+}
